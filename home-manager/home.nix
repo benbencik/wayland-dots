@@ -117,6 +117,8 @@
     cliphist # clipboard manager
     wl-clipboard # also clipboard
     fuzzel
+    hyprpolkitagent
+    hyprsunset
   ];
 
   # Home Manager is pretty good at managing dotfiles. The primary way to manage
@@ -167,6 +169,15 @@
       # Hack Nerd Font
       font_family = "IosevkaTerm Nerd Font";
       font_size = "12.0";
+      remember_window_size = "no"; # else kitty reopens maximized if last one closed that way
+
+      # Tabs: slanted powerline tabs at the top
+      tab_bar_edge = "top";
+      tab_bar_style = "powerline";
+      tab_powerline_style = "slanted";
+      tab_title_template = "{index}: {title}";
+
+      scrollback_lines = 10000;
     };
   };
 
@@ -190,6 +201,12 @@
     enableZshIntegration = true;
   };
 
+  # Smarter cd: `z <part of path>` jumps to frequent dirs, `zi` picks with fzf
+  programs.zoxide = {
+    enable = true;
+    enableZshIntegration = true;
+  };
+
   programs.starship = {
     enable = true;
     enableZshIntegration = true;
@@ -200,7 +217,8 @@
     enableCompletion = true;
     autosuggestion.enable = true;
     syntaxHighlighting.enable = true;
-    
+    historySubstringSearch.enable = true; # type part of a command, Up/Down cycles matches
+
     initContent = ''
       # Re-trigger direnv when VSCode opens a terminal in a direnv-managed folder
       if [[ -f .envrc ]]; then
