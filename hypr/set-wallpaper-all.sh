@@ -8,10 +8,18 @@ if [[ $# -ne 1 ]]; then
 fi
 
 wallpaper_number="$1"
-wallpaper_path="$HOME/.config/wallpapers/${wallpaper_number}.png"
+wallpaper_dir="$HOME/.config/wallpapers"
 
-if [[ ! -f "$wallpaper_path" ]]; then
-    echo "Wallpaper not found: $wallpaper_path" >&2
+wallpaper_path=""
+for ext in png jpg jpeg webp; do
+    if [[ -f "$wallpaper_dir/$wallpaper_number.$ext" ]]; then
+        wallpaper_path="$wallpaper_dir/$wallpaper_number.$ext"
+        break
+    fi
+done
+
+if [[ -z "$wallpaper_path" ]]; then
+    echo "Wallpaper not found: $wallpaper_dir/$wallpaper_number.{png,jpg,jpeg,webp}" >&2
     exit 1
 fi
 
