@@ -23,7 +23,7 @@ if [[ -z "$wallpaper_path" ]]; then
     exit 1
 fi
 
-mapfile -t monitors < <(hyprctl monitors | awk '/^Monitor / {print $2}')
+mapfile -t monitors < <(hyprctl monitors -j | jq -r '.[].name')
 
 if [[ ${#monitors[@]} -eq 0 ]]; then
     echo "No monitors detected by hyprctl monitors" >&2
