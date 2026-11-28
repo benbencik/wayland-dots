@@ -1,5 +1,11 @@
 { config, pkgs, ... }:
 
+let
+  # Repo root = the folder above this file, wherever the repo is cloned.
+  # Works because the `home-manager` command realpath's home.nix before evaluating it
+  # (plain Nix would NOT follow the ~/.config/home-manager symlink).
+  dotsDir = toString ./..;
+in
 {
   # Allow unfree packages
   nixpkgs.config.allowUnfree = true;
@@ -34,7 +40,6 @@
     pkg-config
     devenv
     pnpm
-    elan # somehow this is lean    
     perf
     samply
 
@@ -59,7 +64,6 @@
     pinentry-all
     
     # Shell
-    spaceship-prompt
     starship
     
     # Media & Productivity
@@ -110,25 +114,41 @@
     github-copilot-cli
     claude-code
     unzip
-    yt-dlp
     nym
-    # texliveFull
+    texliveFull
     # inkscape # needed for latex svg package
     cliphist # clipboard manager
-    wl-clipboard # also clipboard
-    fuzzel
     hyprpolkitagent
     hyprsunset
+    thunar # file manager
+    xfconf # thunar: saves its preferences
+    tumbler # thunar: image/video thumbnails
+    libimobiledevice # some iphone thing
+    ifuse # some iphone thing
   ];
 
   # Home Manager is pretty good at managing dotfiles. The primary way to manage
   # plain files is through 'home.file'.
-  home.file = {
-    ".config/hypr".source = config.lib.file.mkOutOfStoreSymlink /home/benb/wayland-dots/hypr;
-    ".config/waybar".source = config.lib.file.mkOutOfStoreSymlink /home/benb/wayland-dots/waybar;
-    ".config/mako".source = config.lib.file.mkOutOfStoreSymlink /home/benb/wayland-dots/mako;
-    ".config/conky".source = config.lib.file.mkOutOfStoreSymlink /home/benb/wayland-dots/conky;
-    ".config/fuzzel".source = config.lib.file.mkOutOfStoreSymlink /home/benb/wayland-dots/fuzzel;
+  # Guard: if dotsDir ever resolved to ~/.config (home.nix evaluated through the symlink),
+  # every link below would point at itself. Fail the build instead.
+  assertions = [{
+    assertion = builtins.readFileType "${dotsDir}/home-manager" == "directory";
+    message = "dotsDir = ${dotsDir} is not the repo. Run through the `home-manager` command.";
+  }];
+
+  # Live links into this repo (out-of-store: edits apply instantly, no rebuild needed).
+  # New machine: home-manager switch -f <repo>/home-manager/home.nix
+  home.file = let
+    link = path: config.lib.file.mkOutOfStoreSymlink "${dotsDir}/${path}";
+  in {
+    ".config/hypr".source = link "hypr";
+    ".config/waybar".source = link "waybar";
+    ".config/mako".source = link "mako";
+    ".config/conky".source = link "conky";
+    ".config/theming".source = link "theming";
+    ".config/wallpapers".source = link "wallpapers";
+    ".config/starship.toml".source = link "starship.toml";
+    ".config/home-manager".source = link "home-manager"; # where `home-manager switch` finds this file
   };
 
   # Home Manager can also manage your environment variables through
@@ -153,6 +173,16 @@
     GTK_THEME = "Everforest-Dark-Medium";
   };
 
+  # Cursor: installs the theme, sets XCURSOR_THEME/SIZE and the GTK cursor
+  # (Hyprland's HYPRCURSOR_* + XCURSOR_* are also set in hypr/hyprland.lua)
+  home.pointerCursor = {
+    enable = true;
+    name = "everforest-cursors-light";
+    package = pkgs.everforest-cursors;
+    size = 25;
+    gtk.enable = true;
+  };
+
   # Let Home Manager install and manage itself
   programs.home-manager.enable = true;
 
@@ -162,6 +192,7 @@
 
   programs.kitty = {
     enable = true;
+    themeFile = "GruvboxMaterialDarkMedium"; # from kitty-themes
     settings = {
       editor = "vim";
       confirm_os_window_close = 0;
@@ -294,6 +325,14 @@
     enable = true;
     theme = {
       name = "Everforest-Dark-Medium";
+      # nixpkgs builds only the default colorscheme; upstream's "medium" tweak gives *-Medium
+      package = pkgs.everforest-gtk-theme.overrideAttrs (old: {
+        installPhase = builtins.replaceStrings [ "--theme all" ] [ "--tweaks medium" ] old.installPhase;
+      });
+    };
+    iconTheme = {
+      name = "Gruvbox-Plus-Dark";
+      package = pkgs.gruvbox-plus-icons;
     };
     gtk4.theme = null;
   };
