@@ -95,6 +95,12 @@
             "warning": 20,
             "critical": 10
         },
+        // Low-battery popups (mako styles them via the category hint; the sync hint
+        // makes a repeat replace the popup instead of stacking)
+        "events": {
+            "on-discharging-warning": "notify-send -u normal -h string:x-canonical-private-synchronous:battery -h string:category:battery-warn '󰁻  Battery low' 'below 20%'",
+            "on-discharging-critical": "notify-send -u critical -h string:x-canonical-private-synchronous:battery -h string:category:battery-crit '󰂃  Battery critical' 'below 10% — plug in now'"
+        },
         "tooltip": false
     },
     "backlight": {
