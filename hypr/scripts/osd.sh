@@ -4,12 +4,13 @@
 # Usage: osd.sh {vol-up|vol-down|vol-mute|bright-up|bright-down}
 
 set -euo pipefail
+source "$HOME/.config/theming/generated/colors.sh"   # color roles from theming/main.sh
 
 STEP=5
 SEGMENTS=25            # glyph bar width in cells
 FULL="▰"
 EMPTY="▱"
-DIM_COLOR="#665c54"    # empty-cell color
+DIM_COLOR=$subtle      # empty-cell color
 
 glyph_bar() {
 	# $1 percent(0-100)  $2 fill-color  ->  pango-marked bar string
@@ -41,8 +42,8 @@ vol_notify() {
 		send volume osd "󰝟  Muted" 0 0 "$DIM_COLOR"
 	else
 		# Bar maps 0-150% onto a 0-100 fill; >100% turns orange (boost).
-		local fill=$(( vol * 100 / 150 )) cat=osd color="#a9b665"
-		if (( vol > 100 )); then cat=osd-boost; color="#e78a4e"; fi
+		local fill=$(( vol * 100 / 150 )) cat=osd color=$accent
+		if (( vol > 100 )); then cat=osd-boost; color=$warn; fi
 		send volume "$cat" "󰕾  Volume" "$vol" "$fill" "$color"
 	fi
 }
@@ -52,7 +53,7 @@ bright_notify() {
 	cur=$(brightnessctl get)
 	max=$(brightnessctl max)
 	pct=$(( cur * 100 / max ))
-	send brightness osd "󰃟  Brightness" "$pct" "$pct" "#a9b665"
+	send brightness osd "󰃟  Brightness" "$pct" "$pct" "$accent"
 }
 
 case "${1:-}" in

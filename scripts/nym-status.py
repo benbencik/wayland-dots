@@ -4,12 +4,13 @@ quality, latency, throughput and confirmed exit IP.
 """
 import argparse
 import json
+import os
 import re
 import subprocess
 import sys
 from pathlib import Path
 
-CACHE_FILE = Path(__file__).resolve().parent / ".nym-status-gateways-cache.json"
+CACHE_FILE = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "nym-status" / "gateways.json"
 
 
 def run(cmd: list[str], timeout: float | None = None) -> str:
@@ -56,6 +57,7 @@ def resolve_gateways(entry_pubkey: str, exit_pubkey: str) -> dict:
     }
 
     try:
+        CACHE_FILE.parent.mkdir(parents=True, exist_ok=True)
         CACHE_FILE.write_text(json.dumps(resolved))
     except OSError:
         pass

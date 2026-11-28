@@ -15,7 +15,7 @@ sleep 0.5
 hyprctl dispatch 'hl.dsp.focus({ window = "title:^top_left$" })'
 sleep 0.2
 hyprctl dispatch 'hl.dsp.layout("preselect down")'
-kitty --class="grid_terminal" --title="bottom_left" --hold -- ~/.config/home-manager/hello-duck.sh &
+kitty --class="grid_terminal" --title="bottom_left" --hold -- ~/.config/scripts/hello-duck.sh &
 sleep 0.5
 
 hyprctl dispatch 'hl.dsp.focus({ window = "title:^top_right$" })'
