@@ -36,7 +36,7 @@ def resolve_gateways(entry_pubkey: str, exit_pubkey: str) -> dict:
     if cached.get("entry_pubkey") == entry_pubkey and cached.get("exit_pubkey") == exit_pubkey:
         return cached
 
-    gateways = run(["nym-vpnc", "gateway", "list", "wg"])
+    gateways = run(["nym-vpnc", "gateway", "list", "wg"], timeout=20)
     entry_line = next((l for l in gateways.splitlines() if entry_pubkey and entry_pubkey in l), "")
     exit_line = next((l for l in gateways.splitlines() if exit_pubkey and exit_pubkey in l), "")
 
@@ -71,7 +71,7 @@ def get_status() -> dict:
     # "Connected wg to <entry_ip>:<port> [<entry_pubkey>] -> <exit_ip>:<port> [<exit_pubkey>]"
     pubkeys = re.findall(r"\[([^\]]+)\]", status)
     entry_pubkey, exit_pubkey = (pubkeys + [None, None])[:2]
-    m = re.search(r"→ ([0-9.]+):", status)
+    m = re.search(r"(?:→|->) ([0-9.]+):", status)
     exit_ip = m.group(1) if m else None
 
     resolved = resolve_gateways(entry_pubkey, exit_pubkey)
