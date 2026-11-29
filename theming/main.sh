@@ -1,23 +1,247 @@
 #!/usr/bin/env bash
+# Theme switcher. A theme is a plain kitty theme file in themes/ (e.g. from `kitten themes`).
+# Applying one writes each program's color file into generated/ (git-ignored):
+#   kitty.conf, colors.lua (hyprland, conky), colors.css (waybar), mako, hyprlock.conf, colors.sh (bemenu, osd),
+#   obsidian.css (copied into each vault as CSS snippet "theme"), pywal.json (Firefox via Pywalfox)
+#
+#   theme                  list themes (* = active)
+#   theme <name>           apply themes/<name>.conf
+#   theme add "<Name>"     save a theme from `kitten themes` (browse names there), then apply it
+set -euo pipefail
 
-THEME_FILE="$HOME/.config/theming/current-theme.conf"
+DIR=$(dirname "$(readlink -f "$0")")
+THEMES="$DIR/themes"
+OUT="$DIR/generated"
 
-# Check if the file exists
-if [ ! -f "$THEME_FILE" ]; then
-    echo "Error: File '$THEME_FILE' not found."
-    exit 1
-fi
+# Color roles, the names every config uses. Each role is taken from (first match):
+# a "<role> #hex" line in the theme, the theme author's own kitty key, a palette slot.
+# warn/urgent must *look* orange/red in every theme, so they're picked by hue instead
+# ("hue:<degrees>:<fallback>"): the closest saturated palette color, else the fallback.
+# No role name is a prefix of another, so hyprlock's $variable substitution can't mix them up.
+ROLES=(bg fg accent subtle info secondary warn urgent highlight muted)
+declare -A FROM=(
+    [bg]="background"
+    [fg]="foreground"
+    [accent]="active_border_color color2"    # borders, bars, selected items (text on it: bg)
+    [subtle]="inactive_border_color color0"  # inactive borders, empty bar cells
+    [info]="url_color color4"                # headers
+    [secondary]="color3"                     # second accent
+    [warn]="hue:25:#e78a4e"                  # orange: volume boost, low battery
+    [urgent]="hue:0:#ea6962"                 # red: critical battery, wrong password, errors
+    [highlight]="color11"                    # caps lock, typed text
+    [muted]="color8"                         # labels, dim items
+)
 
-echo "Applying theme from: $THEME_FILE"
+list() {
+    local active f n
+    active=$(cat "$OUT/name" 2>/dev/null || true)
+    for f in "$THEMES"/*.conf; do
+        n=$(basename "$f" .conf)
+        if [[ $n == "$active" ]]; then echo "* $n"; else echo "  $n"; fi
+    done
+}
 
-# Execute all update scripts
-"$HOME/.config/theming/update-hyprland.sh" "$THEME_FILE"
-"$HOME/.config/theming/update-hyprlock.sh" "$THEME_FILE"
-"$HOME/.config/theming/update-waybar.sh" "$THEME_FILE"
-"$HOME/.config/theming/update-mako.sh" "$THEME_FILE"
-"$HOME/.config/theming/update-conky.sh" "$THEME_FILE"
-"$HOME/.config/theming/update-obsidian.sh" "$THEME_FILE"
+add() {
+    local slug file
+    slug=$(tr '[:upper:]' '[:lower:]' <<<"$1" | sed -E 's/[^a-z0-9]+/-/g; s/^-+|-+$//g')
+    file="$THEMES/$slug.conf"
+    if [[ -e $file ]]; then
+        echo "themes/$slug.conf already exists"
+    elif kitten themes --dump-theme "$1" >"$file.tmp" 2>/dev/null && [[ -s $file.tmp ]]; then
+        mv "$file.tmp" "$file"
+        echo "saved themes/$slug.conf"
+    else
+        rm -f "$file.tmp"
+        echo "kitten has no theme named '$1' (browse with: kitten themes)" >&2
+        exit 1
+    fi
+    apply "$slug"
+}
 
-pkill waybar && waybar &
+reload() {
+    # Not inside Hyprland (e.g. the first home-manager switch): files are written, nothing to reload
+    [[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]] || return 0
+    hyprctl reload >/dev/null 2>&1 || true   # hyprland.lua reads colors.lua
+    makoctl reload 2>/dev/null || true       # re-reads its include
+    pkill -USR1 conky 2>/dev/null || true    # conky's config reload
+    pkill -USR1 kitty 2>/dev/null || true    # kitty re-reads kitty.conf, incl. the theme
+    pywalfox update >/dev/null 2>&1 || true  # Firefox (needs the Pywalfox add-on enabled)
+    # waybar: reload_style_on_change picks up colors.css. hyprlock, bemenu, osd read colors on each start.
+}
 
-echo "All configs updated successfully!"
+apply() {
+    local name=$1 file="$THEMES/$1.conf" k v r src i deg fb
+    [[ -f $file ]] || { echo "no theme '$name', available:" >&2; list >&2; exit 1; }
+
+    declare -A t=() c=()
+    while read -r k v _ || [[ -n ${k:-} ]]; do
+        [[ ${v:-} =~ ^#[0-9a-fA-F]{6}$ ]] && t[$k]=${v,,}
+    done <"$file"
+
+    for r in "${ROLES[@]}"; do
+        for src in "$r" ${FROM[$r]}; do
+            if [[ -n ${t[$src]:-} ]]; then c[$r]=${t[$src]}; break; fi
+            if [[ $src == hue:* ]]; then IFS=: read -r _ deg fb <<<"$src"; c[$r]=$(pick_hue "$deg" "$fb"); break; fi
+        done
+        [[ -n ${c[$r]:-} ]] || { echo "$name: no color for '$r' (looked for: $r ${FROM[$r]})" >&2; exit 1; }
+    done
+    for i in {0..15}; do
+        [[ -n ${t[color$i]:-} ]] || { echo "$name: missing color$i" >&2; exit 1; }
+        c[color$i]=${t[color$i]}
+    done
+
+    local all=("${ROLES[@]}" color{0..15})
+    local hdr="generated by theming/main.sh from themes/$name.conf - do not edit"
+    mkdir -p "$OUT"
+
+    # kitty: the theme itself, minus role overrides (those aren't kitty options). Pure bash, so
+    # this also works in home-manager's minimal activation environment.
+    local roles_re="^($(IFS='|'; echo "${ROLES[*]}"))[[:space:]]" line
+    {
+        echo "# $hdr"
+        while IFS= read -r line || [[ -n $line ]]; do
+            [[ $line =~ $roles_re ]] || printf '%s\n' "$line"
+        done <"$file"
+    } >"$OUT/kitty.conf"
+
+    { echo "# $hdr"; for k in "${all[@]}"; do echo "$k='${c[$k]}'"; done; } >"$OUT/colors.sh"
+
+    {
+        echo "-- $hdr"
+        echo "return {"
+        for k in "${all[@]}"; do echo "    $k = \"${c[$k]}\","; done
+        echo "}"
+    } >"$OUT/colors.lua"
+
+    { echo "/* $hdr */"; for k in "${all[@]}"; do echo "@define-color $k ${c[$k]};"; done; } >"$OUT/colors.css"
+
+    { echo "# $hdr"; for r in "${ROLES[@]}"; do echo "\$$r = rgb(${c[$r]#\#})"; done; } >"$OUT/hyprlock.conf"
+
+    cat >"$OUT/mako" <<EOF
+# $hdr
+background-color=${c[bg]}
+text-color=${c[fg]}
+border-color=${c[accent]}
+progress-color=over ${c[accent]}33
+
+[category=osd-boost]
+border-color=${c[warn]}
+
+[category=battery-warn]
+border-color=${c[warn]}
+
+[category=battery-crit]
+border-color=${c[urgent]}
+EOF
+
+    # Firefox via Pywalfox (reads ~/.cache/wal/colors.json, linked here by home.nix). Its default
+    # mapping: background = color0, text = color15, accents = color10 / color13; toolbar and
+    # popups are color0 brightened. So those slots get our roles, the rest stays the theme's.
+    local -a p=()
+    for i in {0..15}; do p[i]=${c[color$i]}; done
+    p[0]=${c[bg]} p[7]=${c[fg]} p[15]=${c[fg]} p[10]=${c[accent]} p[13]=${c[secondary]}
+    {
+        echo "{"
+        echo "    \"wallpaper\": \"$file\","
+        echo "    \"alpha\": \"100\","
+        echo "    \"special\": {\"background\": \"${c[bg]}\", \"foreground\": \"${c[fg]}\", \"cursor\": \"${c[fg]}\"},"
+        echo "    \"colors\": {"
+        for i in {0..15}; do echo "        \"color$i\": \"${p[i]}\"$( ((i < 15)) && echo ,)"; done
+        echo "    }"
+        echo "}"
+    } >"$OUT/pywal.json"
+
+    # Obsidian (default theme + snippet "theme"): the gray scale is mixed from bg to fg at the
+    # same steps as Obsidian's own default dark theme, so text/panel contrast matches Obsidian's
+    # design. Only grays + accent are themed; named colors (callouts, code) stay Obsidian's.
+    local h s l
+    read -r h s l < <(hsl "${c[accent]}")
+    {
+        echo "/* $hdr */"
+        echo "body.theme-dark, body.theme-light {"
+        echo "    --color-base-00: ${c[bg]};"
+        for k in 05:2.6 10:3.7 20:6.3 25:9.5 30:12.1 35:18.4 40:30 50:38.9 60:65.8 70:79.5; do
+            echo "    --color-base-${k%:*}: color-mix(in srgb, ${c[fg]} ${k#*:}%, ${c[bg]});"
+        done
+        echo "    --color-base-100: ${c[fg]};"
+        echo "    --mono-rgb-0: $(rgb3 "${c[bg]}");"
+        echo "    --mono-rgb-100: $(rgb3 "${c[fg]}");"
+        echo "    --accent-h: $h;"
+        echo "    --accent-s: $s;"
+        echo "    --accent-l: $l;"
+        echo "    --text-on-accent: ${c[bg]};"
+        echo "}"
+    } >"$OUT/obsidian.css"
+    obsidian_sync
+
+    echo "$name" >"$OUT/name"
+    echo "applied $name"
+    reload
+}
+
+# Palette color (color0-15 of the theme being applied, array t) closest to hue $1,
+# within 12 degrees, saturation >= 40% and lightness 30-80% so it reads as that color. Else $2.
+pick_hue() {
+    local target=$1 best=$2 bestd=999 bests=0 i x h s l d
+    for i in {0..15}; do
+        x=${t[color$i]}
+        read -r h s l < <(hsl "$x")
+        s=${s%\%} l=${l%\%}
+        d=$(((h - target + 360) % 360)); ((d > 180)) && d=$((360 - d))
+        ((s >= 40 && l >= 30 && l <= 80 && d <= 12)) || continue
+        if ((d < bestd || (d == bestd && s > bests))); then best=$x bestd=$d bests=$s; fi
+    done
+    echo "$best"
+}
+
+# "#rrggbb" -> "r, g, b"
+rgb3() { local x=${1#\#}; echo "$((16#${x:0:2})), $((16#${x:2:2})), $((16#${x:4:2}))"; }
+
+# "#rrggbb" -> "h s% l%" (what Obsidian's --accent-h/s/l expect)
+hsl() {
+    local x=${1#\#} r g b max min d sum h s
+    r=$((16#${x:0:2})) g=$((16#${x:2:2})) b=$((16#${x:4:2}))
+    max=$((r > g ? (r > b ? r : b) : (g > b ? g : b)))
+    min=$((r < g ? (r < b ? r : b) : (g < b ? g : b)))
+    d=$((max - min)) sum=$((max + min))
+    if ((d == 0)); then
+        h=0 s=0
+    else
+        local den=$((sum < 255 ? sum : 510 - sum))
+        s=$(((d * 100 + den / 2) / den))
+        # in tenths of a degree, then rounded (plain integer division would truncate)
+        if ((max == r)); then h=$(((600 * (g - b) / d + 3600) % 3600))
+        elif ((max == g)); then h=$((600 * (b - r) / d + 1200))
+        else h=$((600 * (r - g) / d + 2400)); fi
+        h=$((((h + 5) / 10) % 360))
+    fi
+    echo "$h $s% $(((sum * 100 + 255) / 510))%"
+}
+
+# Copy generated/obsidian.css as snippet "theme" into every Obsidian vault (read from Obsidian's
+# vault list). A real file, not a symlink: Obsidian only notices changes to files that live in
+# its snippets folder, and this way it reloads the snippet live on every theme switch.
+obsidian_sync() {
+    local list="$HOME/.config/obsidian/obsidian.json" json vault snip re='"path":"([^"]+)"'
+    [[ -f $list ]] || return 0
+    json=$(<"$list")
+    while [[ $json =~ $re ]]; do
+        vault=${BASH_REMATCH[1]}
+        json=${json#*"${BASH_REMATCH[0]}"}
+        snip="$vault/.obsidian/snippets"
+        [[ -d $vault/.obsidian ]] || continue
+        mkdir -p "$snip"
+        [[ -L $snip/theme.css ]] && rm "$snip/theme.css"   # old symlink setup; cp would write through it
+        cp "$OUT/obsidian.css" "$snip/theme.css"
+    done
+}
+
+case "${1:-}" in
+    "") list ;;
+    -h | --help) sed -n '2,9p' "$0" ;;
+    add)
+        [[ -n ${2:-} ]] || { echo 'usage: theme add "<kitten theme name>"' >&2; exit 1; }
+        add "$2"
+        ;;
+    *) apply "$1" ;;
+esac

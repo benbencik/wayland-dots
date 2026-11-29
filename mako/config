@@ -1,13 +1,12 @@
+# Colors come from ~/.config/theming/generated/mako (written by theming/main.sh).
+# The include must stay above every [section].
+include=~/.config/theming/generated/mako
 sort=-time
 layer=overlay
-background-color=#282828
-text-color=#d4be98
 width=300
 height=110
 border-size=2
-border-color=#a9b665
 border-radius=0
-progress-color=over #a9b66533
 icons=0
 ignore-timeout=1
 max-icon-size=64
@@ -15,32 +14,20 @@ font=IosevkaTerm Nerd Font 12
 margin=5,5,0,0
 anchor=top-right
 
-[urgency=low]
-border-color=#a9b665
-
-[urgency=normal]
-border-color=#a9b665
-
-[urgency=high]
-border-color=#a9b665
-
 # Volume / brightness OSD bars
 [category=osd]
 default-timeout=1200
 history=0
 
-# Volume boost zone (>100%) — orange bar + border
+# Volume boost zone (>100%), border: warn
 [category=osd-boost]
 default-timeout=1200
 history=0
-border-color=#e78a4e
 
-# Low-battery warning (<=20%)
+# Low-battery warning (<=20%), border: warn
 [category=battery-warn]
 default-timeout=0
-border-color=#e78a4e
 
-# Critical-battery warning (<=10%)
+# Critical-battery warning (<=10%), border: urgent
 [category=battery-crit]
 default-timeout=0
-border-color=#ea6962

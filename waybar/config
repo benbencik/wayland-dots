@@ -1,5 +1,6 @@
 {
     "layer": "top",
+    "reload_style_on_change": true, // colors.css from theming/main.sh
     "position": "bottom",
     "height": 22,
     "spacing": 0,
@@ -58,7 +59,7 @@
         "show-empty": false
     },
     "hyprland/submap": {
-        "format": "submap: {}",
+        "format": "{}", // submap names are key hints (see SUBMAPS in hyprland.lua)
         "tooltip": false
     },
     "cpu": {
