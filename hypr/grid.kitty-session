@@ -1,0 +1,9 @@
+# Workspace 8 dashboard: one kitty window with a 2x2 grid of TUIs.
+# Started from hyprland.lua with --class grid_terminal (window rule sends it to workspace 8).
+# The grid fills column by column: 1 top-left, 2 bottom-left, 3 top-right, 4 bottom-right.
+layout grid
+cd ~/.config
+launch bluetuith
+launch --hold scripts/hello-duck.sh
+launch wiremix
+launch sampler -c sampler/config.yml

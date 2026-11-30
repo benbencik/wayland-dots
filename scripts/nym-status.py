@@ -56,11 +56,14 @@ def resolve_gateways(entry_pubkey: str, exit_pubkey: str) -> dict:
         "exit_quality": field(exit_line, 3) or "?",
     }
 
-    try:
-        CACHE_FILE.parent.mkdir(parents=True, exist_ok=True)
-        CACHE_FILE.write_text(json.dumps(resolved))
-    except OSError:
-        pass
+    # Cache only a complete lookup: after a failed one (network down, timeout) the next call retries
+    # instead of showing "unknown" until the VPN reconnects.
+    if entry_line and exit_line:
+        try:
+            CACHE_FILE.parent.mkdir(parents=True, exist_ok=True)
+            CACHE_FILE.write_text(json.dumps(resolved))
+        except OSError:
+            pass
 
     return resolved
 

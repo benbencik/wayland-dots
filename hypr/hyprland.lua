@@ -48,7 +48,7 @@ hl.monitor({ output = "", mode = "preferred", position = "auto", scale = "1" })
 -- Set programs that you use
 local terminal    = "kitty"
 local fileManager = "nautilus"
-local menu        = "$HOME/.config/hypr/scripts/bemenu-color-run.sh"
+local menu        = "$HOME/.config/scripts/bemenu-color-run.sh"
 
 
 -----------------
@@ -63,7 +63,7 @@ hl.on("hyprland.start", function()
     -- hl.exec_cmd("nm-applet &") -- wifi tray icon; not installed (needs networkmanagerapplet), nmtui/nmcli used instead
     hl.exec_cmd("mako -c ~/.config/mako/config")
     hl.exec_cmd("waybar & hyprpaper")
-    hl.exec_cmd("conky")
+    -- hl.exec_cmd("conky") -- replaced by the sampler tile (sampler/config.yml)
     hl.exec_cmd("hyprsunset") -- night light, profiles in hypr/hyprsunset.conf
     -- hypridle: started by systemd (services.hypridle in /etc/nixos), don't start a second copy here
     hl.exec_cmd("systemctl --user start hyprpolkitagent") -- auth popups (password prompts for apps)
@@ -75,8 +75,8 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("firefox", { workspace = "1 silent" })
     hl.exec_cmd("obsidian", { workspace = "7 silent" })
 
-    -- Tile 2x2 terminals on workspace 8
-    hl.exec_cmd("~/.config/hypr/scripts/startup_terminal.sh")
+    -- 2x2 grid of TUIs on workspace 8: one kitty window, panes laid out by kitty (hypr/grid.kitty-session)
+    hl.exec_cmd("kitty --class grid_terminal --session ~/.config/hypr/grid.kitty-session")
 
     -- Your other exec-once commands
     hl.exec_cmd("signal-desktop", { workspace = "9 silent" })
@@ -84,12 +84,12 @@ end)
 
 -- conky dies when the monitor it sits on is unplugged -> restart it on a remaining one.
 -- Debounced: unplugging a dock removes several monitors at once.
-local conky_restarted_at = 0
-hl.on("monitor.removed", function()
-    if os.time() - conky_restarted_at < 3 then return end
-    conky_restarted_at = os.time()
-    hl.exec_cmd("sleep 1; pkill conky; sleep 0.5; conky")
-end)
+-- local conky_restarted_at = 0
+-- hl.on("monitor.removed", function()
+--     if os.time() - conky_restarted_at < 3 then return end
+--     conky_restarted_at = os.time()
+--     hl.exec_cmd("sleep 1; pkill conky; sleep 0.5; conky")
+-- end)
 
 -- (grid_terminal rule from the autostart block)
 hl.window_rule({ match = { class = "grid_terminal" }, workspace = "8 silent" })
@@ -296,13 +296,13 @@ hl.bind(mainMod .. " + comma",  hl.dsp.workspace.move({ monitor = "l" }))
 hl.bind(mainMod .. " + period", hl.dsp.workspace.move({ monitor = "r" }))
 
 -- Volume Control (OSD bar via mako)
-hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd("$HOME/.config/hypr/scripts/osd.sh vol-up"))
-hl.bind("XF86AudioLowerVolume", hl.dsp.exec_cmd("$HOME/.config/hypr/scripts/osd.sh vol-down"))
-hl.bind("XF86AudioMute",        hl.dsp.exec_cmd("$HOME/.config/hypr/scripts/osd.sh vol-mute"))
+hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd("$HOME/.config/scripts/osd.sh vol-up"))
+hl.bind("XF86AudioLowerVolume", hl.dsp.exec_cmd("$HOME/.config/scripts/osd.sh vol-down"))
+hl.bind("XF86AudioMute",        hl.dsp.exec_cmd("$HOME/.config/scripts/osd.sh vol-mute"))
 
 -- Brightness Control (OSD bar via mako)
-hl.bind("XF86MonBrightnessUp",   hl.dsp.exec_cmd("$HOME/.config/hypr/scripts/osd.sh bright-up"))
-hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("$HOME/.config/hypr/scripts/osd.sh bright-down"))
+hl.bind("XF86MonBrightnessUp",   hl.dsp.exec_cmd("$HOME/.config/scripts/osd.sh bright-up"))
+hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("$HOME/.config/scripts/osd.sh bright-down"))
 
 -- Media Controls
 hl.bind("XF86AudioPlay", hl.dsp.exec_cmd("playerctl play-pause")) -- Play/Pause media
@@ -353,9 +353,9 @@ hl.bind(mainMod .. " + Print",           hl.dsp.exec_cmd("grim - | wl-copy"))   
 local power_menu = "power  l lock · s suspend · r reboot · e logout · shift+s poweroff · esc"
 hl.bind(mainMod .. " + 0", hl.dsp.submap(power_menu))
 hl.define_submap(power_menu, function()
-    hl.bind("l", hl.dsp.exec_cmd("~/.config/hypr/scripts/lock.sh"))
+    hl.bind("l", hl.dsp.exec_cmd("loginctl lock-session")) -- hypridle runs its lock_cmd (hyprlock)
     hl.bind("l", hl.dsp.submap("reset"))
-    hl.bind("s", hl.dsp.exec_cmd("systemctl suspend")) -- hypridle locks before sleep (before_sleep_cmd), no lock.sh here
+    hl.bind("s", hl.dsp.exec_cmd("systemctl suspend")) -- hypridle locks before sleep (before_sleep_cmd)
     hl.bind("s", hl.dsp.submap("reset"))
     hl.bind("r", hl.dsp.exec_cmd("systemctl reboot"))
     hl.bind("e", hl.dsp.exit())
@@ -385,16 +385,16 @@ end)
 local wallpaper_menu = "wallpaper  0-9 · esc"
 hl.bind(mainMod .. " + w", hl.dsp.submap(wallpaper_menu))
 hl.define_submap(wallpaper_menu, function()
-    hl.bind("1", hl.dsp.exec_cmd([[sh -c '$HOME/.config/hypr/scripts/set-wallpaper-all.sh 1; hyprctl dispatch "hl.dsp.submap(\"reset\")"']]))
-    hl.bind("2", hl.dsp.exec_cmd([[sh -c '$HOME/.config/hypr/scripts/set-wallpaper-all.sh 2; hyprctl dispatch "hl.dsp.submap(\"reset\")"']]))
-    hl.bind("3", hl.dsp.exec_cmd([[sh -c '$HOME/.config/hypr/scripts/set-wallpaper-all.sh 3; hyprctl dispatch "hl.dsp.submap(\"reset\")"']]))
-    hl.bind("4", hl.dsp.exec_cmd([[sh -c '$HOME/.config/hypr/scripts/set-wallpaper-all.sh 4; hyprctl dispatch "hl.dsp.submap(\"reset\")"']]))
-    hl.bind("5", hl.dsp.exec_cmd([[sh -c '$HOME/.config/hypr/scripts/set-wallpaper-all.sh 5; hyprctl dispatch "hl.dsp.submap(\"reset\")"']]))
-    hl.bind("6", hl.dsp.exec_cmd([[sh -c '$HOME/.config/hypr/scripts/set-wallpaper-all.sh 6; hyprctl dispatch "hl.dsp.submap(\"reset\")"']]))
-    hl.bind("7", hl.dsp.exec_cmd([[sh -c '$HOME/.config/hypr/scripts/set-wallpaper-all.sh 7; hyprctl dispatch "hl.dsp.submap(\"reset\")"']]))
-    hl.bind("8", hl.dsp.exec_cmd([[sh -c '$HOME/.config/hypr/scripts/set-wallpaper-all.sh 8; hyprctl dispatch "hl.dsp.submap(\"reset\")"']]))
-    hl.bind("9", hl.dsp.exec_cmd([[sh -c '$HOME/.config/hypr/scripts/set-wallpaper-all.sh 9; hyprctl dispatch "hl.dsp.submap(\"reset\")"']]))
-    hl.bind("0", hl.dsp.exec_cmd([[sh -c '$HOME/.config/hypr/scripts/set-wallpaper-all.sh 0; hyprctl dispatch "hl.dsp.submap(\"reset\")"']]))
+    hl.bind("1", hl.dsp.exec_cmd([[sh -c '$HOME/.config/scripts/set-wallpaper-all.sh 1; hyprctl dispatch "hl.dsp.submap(\"reset\")"']]))
+    hl.bind("2", hl.dsp.exec_cmd([[sh -c '$HOME/.config/scripts/set-wallpaper-all.sh 2; hyprctl dispatch "hl.dsp.submap(\"reset\")"']]))
+    hl.bind("3", hl.dsp.exec_cmd([[sh -c '$HOME/.config/scripts/set-wallpaper-all.sh 3; hyprctl dispatch "hl.dsp.submap(\"reset\")"']]))
+    hl.bind("4", hl.dsp.exec_cmd([[sh -c '$HOME/.config/scripts/set-wallpaper-all.sh 4; hyprctl dispatch "hl.dsp.submap(\"reset\")"']]))
+    hl.bind("5", hl.dsp.exec_cmd([[sh -c '$HOME/.config/scripts/set-wallpaper-all.sh 5; hyprctl dispatch "hl.dsp.submap(\"reset\")"']]))
+    hl.bind("6", hl.dsp.exec_cmd([[sh -c '$HOME/.config/scripts/set-wallpaper-all.sh 6; hyprctl dispatch "hl.dsp.submap(\"reset\")"']]))
+    hl.bind("7", hl.dsp.exec_cmd([[sh -c '$HOME/.config/scripts/set-wallpaper-all.sh 7; hyprctl dispatch "hl.dsp.submap(\"reset\")"']]))
+    hl.bind("8", hl.dsp.exec_cmd([[sh -c '$HOME/.config/scripts/set-wallpaper-all.sh 8; hyprctl dispatch "hl.dsp.submap(\"reset\")"']]))
+    hl.bind("9", hl.dsp.exec_cmd([[sh -c '$HOME/.config/scripts/set-wallpaper-all.sh 9; hyprctl dispatch "hl.dsp.submap(\"reset\")"']]))
+    hl.bind("0", hl.dsp.exec_cmd([[sh -c '$HOME/.config/scripts/set-wallpaper-all.sh 0; hyprctl dispatch "hl.dsp.submap(\"reset\")"']]))
     hl.bind("escape", hl.dsp.submap("reset"))
 end)
 
