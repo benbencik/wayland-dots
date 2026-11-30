@@ -13,40 +13,66 @@
         "hyprland/submap"
     ],
     "modules-center": [],
+    // left to right: read-only stats -> levels you scroll -> connections -> your state + time
     "modules-right": [
+        "tray",
         "group/usage",
-        "wireplumber",
-        "group/bat",
+        "custom/sep",
+        "group/levels",
+        "custom/sep",
         "group/net",
-        "clock",
-        "tray"
+        "custom/sep",
+        "group/session"
     ],
+    "custom/sep": {
+        "format": "·",
+        "interval": "once",
+        "tooltip": false
+    },
     "group/usage": {
         "orientation": "horizontal",
         "modules": [
             "memory",
             "temperature",
-            "cpu"
+            "cpu",
+            "battery"
         ]
     },
-    "group/bat": {
+    "group/levels": {
         "orientation": "horizontal",
         "modules": [
-            "battery",
+            "wireplumber",
             "backlight"
         ]
     },
     "group/net": {
         "orientation": "horizontal",
         "modules": [
-            "hyprland/language",
             "network",
             "bluetooth"
         ]
     },
+    "group/session": {
+        "orientation": "horizontal",
+        "modules": [
+            "hyprland/language",
+            "custom/dnd",
+            "clock"
+        ]
+    },
+    // Do not disturb: click toggles mako's do-not-disturb mode (mako/config hides all but critical,
+    // OSD and battery). Shows how many notifications wait. Signal 8 = refresh now (click, mako on-notify)
+    "custom/dnd": {
+        "exec": "makoctl list -j | jq -c --arg m \"$(makoctl mode)\" 'length as $n | if ($m | split(\"\\n\") | any(. == \"do-not-disturb\")) then {text: (if $n > 0 then \"dnd \\($n)\" else \"dnd\" end), class: \"on\", tooltip: \"do not disturb · \\($n) waiting\\ncritical, volume and battery still show\\nclick: notifications back on\"} else {text: \"dnd\", class: \"off\", tooltip: \"notifications on\\nclick: do not disturb\"} end'",
+        "return-type": "json",
+        "interval": 10,
+        "signal": 8,
+        "on-click": "makoctl mode -t do-not-disturb; pkill -RTMIN+8 waybar"
+    },
     "hyprland/workspaces": {
         "format": "{name}",
         "on-click": "activate",
+        "tooltip": false,
         "format-icons": {
             "1": "1",
             "2": "2",
@@ -65,12 +91,33 @@
     "cpu": {
         "interval": 10,
         // "format": "   {}%",
-        "format": " <b>cpu</b> {}%",
+        "format": "<b>cpu</b> {}%",
         "tooltip": false
     },
     "clock": {
-        "format": "{:%d.%m. | %H:%M}",
-        "tooltip": false
+        "format": "{:%d.%m.<span size='6pt'> </span>|<span size='6pt'> </span>%H:%M}",
+        // hover: month calendar. Scroll down/up = next/previous month, right click = year view, left click = back to now.
+        // No hex colors (they would not follow `theme`): other days dimmed via alpha, so today
+        // (full color, bold, underlined) stands out
+        "tooltip-format": "<tt>{calendar}</tt>",
+        "calendar": {
+            "mode": "month",
+            "mode-mon-col": 3,
+            "first-day-of-week": 1,
+            "on-scroll": 1,
+            "format": {
+                "months": "<span alpha='100%'><b>{}</b></span>",
+                "weekdays": "<span alpha='45%'>{}</span>",
+                "days": "<span alpha='60%'>{}</span>",
+                "today": "<span alpha='100%'><b><u>{}</u></b></span>"
+            }
+        },
+        "actions": {
+            "on-scroll-up": "shift_down",
+            "on-scroll-down": "shift_up",
+            "on-click-right": "mode",
+            "on-click": "shift_reset"
+        }
     },
     "wireplumber": {
         // "format": "{icon} {volume}%",
@@ -80,6 +127,7 @@
         "format-muted": "<b>vol</b> --",
         "max-volume": 100,
         "scroll-step": 5,
+        "on-click": "~/.config/scripts/osd.sh vol-mute", // same popup as the mute key
         "tooltip": false
     },
     "battery": {
@@ -136,10 +184,18 @@
         // "format": "󰂯",
         // "format-disabled": "󰂲",
         // "format-connected": "󰂱 {device_alias}",
-        "format": "bt",
-        "format-disabled": "bt off",
-        "format-connected": "bt {device_alias}",
-        "tooltip": false
+        "format": "<b>bt</b>",
+        "format-disabled": "<b>bt</b> off",
+        "format-connected": "<b>bt</b> {device_alias}",
+        // hover: connected devices (+ battery % when bluez reports it)
+        "tooltip-format": "bluetooth {status} · nothing connected\nright-click: menu",
+        "tooltip-format-off": "bluetooth off\nright-click: menu",
+        "tooltip-format-disabled": "bluetooth off",
+        "tooltip-format-connected": "{num_connections} connected\n{device_enumerate}\n\nright-click: menu",
+        "tooltip-format-enumerate-connected": "  {device_alias}",
+        "tooltip-format-enumerate-connected-battery": "  {device_alias}  {device_battery_percentage}%",
+        // Right click: bemenu with stop/start + restart on top, then paired devices (see the script)
+        "on-click-right": "~/.config/scripts/bt-menu.sh"
     },
     "hyprland/language": {
         "format": "{short}"

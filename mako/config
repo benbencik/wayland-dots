@@ -31,3 +31,22 @@ default-timeout=0
 # Critical-battery warning (<=10%), border: urgent
 [category=battery-crit]
 default-timeout=0
+
+# Do not disturb (waybar `dnd`, click toggles): hide notifications, they show up when it is
+# turned off again. on-notify refreshes waybar's waiting count (signal 8)
+[mode=do-not-disturb]
+invisible=1
+on-notify=exec pkill -RTMIN+8 waybar
+
+# ...but keep critical, volume/brightness OSD and low battery visible
+[mode=do-not-disturb urgency=critical]
+invisible=0
+
+[mode=do-not-disturb category=osd]
+invisible=0
+
+[mode=do-not-disturb category=osd-boost]
+invisible=0
+
+[mode=do-not-disturb category=battery-warn]
+invisible=0

@@ -33,7 +33,12 @@
     padding: 0px 4px;
     margin: 0px;
     color: @fg;
-    background-color: transparent;
+    background: none; /* also drops the GTK theme's click-ripple gradient */
+    /* GTK theme default is `inset 0 0 0 9999px transparent` + a 75ms transition: switching to
+       .active blended that huge shadow into the underline -> the whole button flashed.
+       Same shape as .active (only the color differs) and no transition = no flash. */
+    box-shadow: inset 0 -2px 0 transparent;
+    transition: none;
 }
 
 #workspaces button:hover {
@@ -54,25 +59,28 @@
 }
 
 /* ============================================
-   Module Groups - Common styling for all module containers
+   Right side groups: no boxes, divided by muted dots (custom/sep in config)
    ============================================ */
-#wireplumber,
-#bat,
 #tray,
 #usage,
-#clock,
+#levels,
 #net,
-#submap {
+#session {
     background-color: transparent;
     color: @fg;
-    padding: 0px 10px;
-    margin: 0px 6px;
-    box-shadow: inset 0 -2px 0 @secondary;
+    padding: 0px 2px;
+    margin: 0px;
 }
 
-#usage, #wireplumber { box-shadow: inset 0 -2px 0 @accent; }
-#bat, #net           { box-shadow: inset 0 -2px 0 @info; }
-#clock, #submap      { box-shadow: inset 0 -2px 0 @secondary; }
+#tray {
+    margin-right: 6px;
+}
+
+#custom-sep {
+    color: @muted;
+    padding: 0px 5px;
+    font-size: 18px; /* the · glyph is tiny at the bar's 14px */
+}
 
 
 /* ============================================
@@ -91,26 +99,37 @@
     background-color: transparent;
     color: @secondary;
     font-weight: bold;
+    padding: 0px 10px;
+    margin: 0px 6px;
+    box-shadow: inset 0 -2px 0 @secondary;
 }
 
 
 /* ============================================
    Internal Module Spacing
    ============================================ */
-#battery,
 #memory,
-#language,
+#temperature,
+#cpu,
+#battery,
+#wireplumber,
+#backlight,
 #network,
-#bluetooth {
-    margin-right: 2px;
-    padding: 0px 3px;
+#bluetooth,
+#language,
+#custom-dnd,
+#clock {
+    padding: 0px 4px;
 }
 
-#cpu,
-#temperature,
-#backlight {
-    margin-left: 1px;
-}
+/* ============================================
+   Group colors: one terminal color per group (follows the theme). The state rules
+   below (#battery.warning, #network.disconnected ...) are more specific, so they still win.
+   ============================================ */
+#memory, #temperature, #cpu, #battery { color: @accent; }  /* stats: color2  */
+#wireplumber, #backlight              { color: @color5; }  /* levels: color5 */
+#network, #bluetooth                  { color: @color6; }  /* net: color6    */
+#clock                                { color: @secondary; } /* time: color3 */
 
 /* ============================================
    Status Indicators
@@ -132,16 +151,25 @@
     color: @urgent;
 }
 
-#network.wifi {
-    color: @fg;
-}
-
-#bluetooth.connected {
-    color: @secondary;
-}
-
 #bluetooth.disabled {
     color: shade(@bg, 0.8);
+}
+
+#custom-dnd.off {
+    color: @muted;
+}
+
+#custom-dnd.on {
+    color: @warn;
+    font-weight: bold;
+}
+
+/* Clickable modules light up on hover (after the state colors above, so it wins over them) */
+#wireplumber:hover,
+#bluetooth:hover,
+#custom-dnd:hover,
+#clock:hover {
+    color: @highlight;
 }
 
 #temperature.critical {
