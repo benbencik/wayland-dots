@@ -89,10 +89,13 @@
         "tooltip": false
     },
     "cpu": {
-        "interval": 10,
-        // "format": "   {}%",
-        "format": "<b>cpu</b> {}%",
-        "tooltip": false
+        // usage = delta between two polls, so interval is the averaging window (longer = calmer, hides short spikes)
+        "interval": 5,
+        // Name the field: bare {} is the first positional arg = load average (not usage) in waybar 0.16
+        "format": "<b>cpu</b> {usage}%",
+        // {usage} averages all threads: one pegged core on 16 threads reads ~6%. Tooltip shows per-core bars.
+        "tooltip-format": "<tt>{icons}</tt>\nload {load1} {load5} {load15}",
+        "format-icons": ["▁", "▂", "▃", "▄", "▅", "▆", "▇", "█"]
     },
     "clock": {
         "format": "{:%d.%m.<span size='6pt'> </span>|<span size='6pt'> </span>%H:%M}",
