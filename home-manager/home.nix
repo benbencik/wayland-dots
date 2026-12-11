@@ -44,6 +44,7 @@ in
     samply
 
     # CLI Tools
+    time
     htop
     tree
     wget
@@ -51,9 +52,9 @@ in
     jq
     lsof
     eza
-    bat
     fzf
     tldr
+    wifitui
     ripgrep # better grep
     bottom # nice rust-based top
     btop
@@ -82,7 +83,7 @@ in
     slurp
     wl-clipboard
     wallust
-    conky
+    # conky # replaced by the sampler tile (sampler/config.yml)
     hypridle
     
     # Audio
@@ -120,6 +121,7 @@ in
     cliphist # clipboard manager
     hyprpolkitagent
     hyprsunset
+    pywalfox-native # `pywalfox update`: Firefox follows `theme <name>`
     thunar # file manager
     xfconf # thunar: saves its preferences
     tumbler # thunar: image/video thumbnails
@@ -192,7 +194,8 @@ in
 
   programs.kitty = {
     enable = true;
-    themeFile = "GruvboxMaterialDarkMedium"; # from kitty-themes
+    # Colors follow the theming system (`theme <name>`, see theming/main.sh)
+    extraConfig = "include ~/.config/theming/generated/kitty.conf";
     settings = {
       editor = "vim";
       confirm_os_window_close = 0;
@@ -230,6 +233,12 @@ in
   programs.fzf = {
     enable = true;
     enableZshIntegration = true;
+    defaultOptions = [ "--color=16" ]; # only the 16 terminal colors -> follows the theme via kitty
+  };
+
+  programs.bat = {
+    enable = true;
+    config.theme = "ansi"; # terminal colors -> follows the theme via kitty
   };
 
   # Smarter cd: `z <part of path>` jumps to frequent dirs, `zi` picks with fzf
@@ -258,6 +267,13 @@ in
 
       # Sort completions by last modified (newest first)
       zstyle ':completion:*' file-sort modification
+
+      # Tea timer: tea 180 | tea 3m | tea 2m30s (default 2m). Survives closing the terminal.
+      # List: systemctl --user list-timers   Cancel: systemctl --user stop tea.timer
+      tea() {
+        systemd-run --user -q --unit=tea --collect --on-active="''${1:-120}" --timer-property=AccuracySec=1s \
+          notify-send -u critical "🍵 Tea timer"
+      }
     '';
 
     oh-my-zsh = {
@@ -296,8 +312,9 @@ in
       tlp-desktop = "sudo tlp setcharge 30 80 BAT0";
       
       # Custom scripts
-      duck = "~/.config/home-manager/hello-duck.sh";
-      nym-status = "~/.config/home-manager/nym-status.py";
+      duck = "~/.config/scripts/hello-duck.sh";
+      nym-status = "~/.config/scripts/nym-status.py";
+      theme = "~/.config/theming/main.sh"; # theme | theme <name> | theme add "<kitten theme>"
     };
 
   };
