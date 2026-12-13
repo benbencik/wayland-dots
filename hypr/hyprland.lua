@@ -75,8 +75,8 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("firefox", { workspace = "1 silent" })
     hl.exec_cmd("obsidian", { workspace = "7 silent" })
 
-    -- 2x2 grid of TUIs on workspace 8: one kitty window, panes laid out by kitty (hypr/grid.kitty-session)
-    hl.exec_cmd("kitty --class grid_terminal --session ~/.config/hypr/grid.kitty-session")
+    -- 2x2 grid of TUIs on workspace 8: four kitty windows, see the grid block below
+    start_grid()
 
     -- Your other exec-once commands
     hl.exec_cmd("signal-desktop", { workspace = "9 silent" })
@@ -91,7 +91,43 @@ end)
 --     hl.exec_cmd("sleep 1; pkill conky; sleep 0.5; conky")
 -- end)
 
--- (grid_terminal rule from the autostart block)
+-- 2x2 grid of TUIs on workspace 8 (started from the autostart block).
+-- Four separate kitty windows, so Hyprland gaps + SUPER+arrows work.
+-- Event-driven, no sleeps: each window's "window.open" launches the next one
+-- after preselecting where dwindle should put it (top-left -> right -> below each).
+-- Every kitty gets a fixed --title, matched via initial_title.
+local grid = {
+    { title = "grid_tl", cmd = "bluetuith" },
+    { title = "grid_tr", cmd = "wiremix",                                   from = "grid_tl", dir = "r" },
+    { title = "grid_bl", cmd = "--hold ~/.config/scripts/hello-duck.sh",    from = "grid_tl", dir = "d" },
+    { title = "grid_br", cmd = "sampler -c ~/.config/sampler/config.yml",   from = "grid_tr", dir = "d" },
+}
+
+local function launch_grid(i)
+    local g = grid[i]
+    hl.exec_cmd("kitty --class grid_terminal --title " .. g.title .. " -d ~/.config " .. g.cmd)
+end
+
+function start_grid()
+    local opened, step = {}, 1
+    local sub
+    sub = hl.on("window.open", function(w)
+        if w.class ~= "grid_terminal" or w.initial_title ~= grid[step].title then return end
+        opened[w.initial_title] = w
+        step = step + 1
+        local nxt = grid[step]
+        if not nxt then
+            sub:remove()
+            hl.dispatch(hl.dsp.focus({ workspace = "previous" })) -- back to where we were
+            return
+        end
+        hl.dispatch(hl.dsp.focus({ window = opened[nxt.from] }))
+        hl.dispatch(hl.dsp.layout("preselect " .. nxt.dir))
+        launch_grid(step)
+    end)
+    launch_grid(1)
+end
+
 hl.window_rule({ match = { class = "grid_terminal" }, workspace = "8 silent" })
 
 
