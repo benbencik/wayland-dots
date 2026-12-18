@@ -28,9 +28,14 @@ history=0
 [category=battery-warn]
 default-timeout=0
 
-# Critical-battery warning (<=10%), border: urgent
+# Critical-battery warning (<=10%); border: urgent, like every `notify-send -u critical`
 [category=battery-crit]
 default-timeout=0
+
+# Tea timer finished (Super+t menu in hypr/hyprland.lua, `tea` in zsh): soft chime at 40% volume.
+# Keep above the do-not-disturb sections: their on-notify wins, so do-not-disturb stays silent.
+[category=timer]
+on-notify=exec pw-play --volume=0.4 "$HOME/.nix-profile/share/sounds/freedesktop/stereo/complete.oga"
 
 # Do not disturb (waybar `dnd`, click toggles): hide notifications, they show up when it is
 # turned off again. on-notify refreshes waybar's waiting count (signal 8)

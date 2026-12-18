@@ -434,6 +434,28 @@ hl.define_submap(wallpaper_menu, function()
     hl.bind("escape", hl.dsp.submap("reset"))
 end)
 
+-- Timer menu: a transient systemd timer, same as `tea` in zsh (home-manager/shell.nix). Picking a time replaces a
+-- running timer, `systemctl --user list-timers` shows what is left. When it fires, the critical notification
+-- (category timer) is also what makes mako chime (mako/config). The short toast confirms the start.
+local function tea(seconds, label)
+    return hl.dsp.exec_cmd(string.format(
+        [[systemctl --user stop tea.timer; systemd-run --user -q --unit=tea --collect --on-active=%d --timer-property=AccuracySec=1s notify-send -u critical -c timer "🍵 Tea timer" && notify-send -t 2000 "🍵 Tea timer" "%s"]],
+        seconds, label))
+end
+-- Hint is pango markup (waybar's #submap is bold in CSS): the outer span resets to normal, only the keys are bold
+local timer_menu = [[<span weight="normal">timer  <b>1</b>: 30s · <b>2</b>: 1m · <b>3</b>: 2m · esc</span>]]
+hl.bind(mainMod .. " + t", hl.dsp.submap(timer_menu))
+hl.define_submap(timer_menu, function()
+    hl.bind("1", tea(30, "30 s"))
+    hl.bind("1", hl.dsp.submap("reset"))
+    hl.bind("2", tea(60, "1 min"))
+    hl.bind("2", hl.dsp.submap("reset"))
+    hl.bind("3", tea(120, "2 min"))
+    hl.bind("3", hl.dsp.submap("reset"))
+    hl.bind("escape", hl.dsp.submap("reset"))
+    hl.bind(mainMod .. " + t", hl.dsp.submap("reset"))
+end)
+
 ------------------------------
 --- WINDOWS AND WORKSPACES ---
 ------------------------------

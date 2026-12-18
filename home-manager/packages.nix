@@ -98,6 +98,7 @@
     cliphist # clipboard manager
     hyprpolkitagent
     hyprsunset
+    sound-theme-freedesktop # timer chime (mako/config on-notify)
     pywalfox-native # `pywalfox update`: Firefox follows `theme <name>`
     thunar # file manager
     xfconf # thunar: saves its preferences
