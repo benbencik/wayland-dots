@@ -130,16 +130,22 @@ border-color=${c[warn]}
 [category=battery-warn]
 border-color=${c[warn]}
 
-[category=battery-crit]
+[urgency=critical]
 border-color=${c[urgent]}
+text-color=${c[urgent]}
 EOF
 
     # Firefox via Pywalfox (reads ~/.cache/wal/colors.json, linked here by home.nix). Its default
-    # mapping: background = color0, text = color15, accents = color10 / color13; toolbar and
-    # popups are color0 brightened. So those slots get our roles, the rest stays the theme's.
+    # mapping: background = color0, text = color15, accents = color10 / color13; so those slots get
+    # our roles. Its "Background light" (toolbar, popups) and "Background extra" (URL field) default
+    # to slots 16/18, color0 multiplied by 1.25/1.85, which glares on saturated backgrounds. Slots
+    # 1/2 (unused by its dark template) instead get bg with a little fg mixed in. Pywalfox's
+    # Settings > Palette template (stored in the add-on) is set to: Background = 1,
+    # Background light = 2, Background extra = 1.
     local -a p=()
     for i in {0..15}; do p[i]=${c[color$i]}; done
     p[0]=${c[bg]} p[7]=${c[fg]} p[15]=${c[fg]} p[10]=${c[accent]} p[13]=${c[secondary]}
+    p[1]=$(mix "${c[bg]}" "${c[fg]}" 6) p[2]=$(mix "${c[bg]}" "${c[fg]}" 12)
     {
         echo "{"
         echo "    \"wallpaper\": \"$file\","
@@ -192,6 +198,15 @@ pick_hue() {
         if ((d < bestd || (d == bestd && s > bests))); then best=$x bestd=$d bests=$s; fi
     done
     echo "$best"
+}
+
+# mix "#a" "#b" pct -> "#rrggbb": $1 with pct% of $2
+mix() {
+    local a=${1#\#} b=${2#\#} k out=""
+    for k in 0 2 4; do
+        out+=$(printf '%02x' $(((16#${a:k:2} * (100 - $3) + 16#${b:k:2} * $3 + 50) / 100)))
+    done
+    echo "#$out"
 }
 
 # "#rrggbb" -> "r, g, b"
