@@ -250,6 +250,7 @@
 
   programs.hyprland.enable = true;
   programs.hyprlock.enable = true;
+  services.hypridle.enable = true; # locks the screen; hyprlock also enables it, but don't rely on that
 
   # List packages installed in system profile. To search, run:
   # $ nix search wget
@@ -264,21 +265,12 @@
     bemenu # dmenu equivalent
     # signal-desktop
     hyprpaper # hyprland wallpaper
-    zsh
-    home-manager
-    pcmanfm # ui file manager
     pulsemixer # pulse audio tui mixer
-    dbus
     libnotify
     mako # wayland notifications
-    tlp # advanced power management
     easyeffects # equalizer
-    lldb
-    glibc
     gruvbox-dark-icons-gtk
-    docker
     vim
-    tor
   ];
 
   fonts.packages = with pkgs; [

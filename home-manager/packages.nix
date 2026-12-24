@@ -4,76 +4,83 @@
   # User-specific packages
   # System-wide packages should go in /etc/nixos/configuration.nix
   home.packages = with pkgs; [
-    # Development Tools
+    # Development
+    gh # github cli tool
+    claude-code
+    github-copilot-cli
     nodejs
+    pnpm
     python3
     conda
     gcc
-    gnumake
     libclang
+    gnumake
     autoconf
-    valgrind
-    lldb
     pkg-config
-    devenv
-    pnpm
+
+    # Debugging & Profiling
+    lldb
+    valgrind
     perf
     samply
 
-    # CLI Tools
-    time
-    htop
-    tree
-    wget
-    vim
-    jq
-    lsof
-    eza
-    fzf
-    tldr
-    wifitui
-    ripgrep # better grep
-    bottom # nice rust-based top
-    sampler # terminal dashboard from shell commands (sampler/config.yml, grid tile); patched, see overlays.nix
-    gh # github cli tool
-    bluetuith
-    nix-du
+    # Nix
+    devenv
     nixfmt
+    nix-du
 
-    gocryptfs
-    pinentry-all
+    # CLI Tools
+    vim # also in nixos/; without this one, .txt/.md/.py files open in LibreOffice
+    eza
+    tree
+    ripgrep # better grep
+    jq
+    wget
+    unzip
+    tldr
 
-    # Shell
-    starship
+    # System Monitoring
+    htop
+    bottom # nice rust-based top
+    lsof
+    linuxPackages.cpupower
+    sampler # terminal dashboard from shell commands (sampler/config.yml, grid tile); patched, see overlays.nix
+    # conky # replaced by the sampler tile (sampler/config.yml)
 
-    # Media & Productivity
-    yt-dlp
-    termusic
-    obs-studio
-    gimp
-
-    # File Management
+    # Files
     yazi
-    pcmanfm
+    thunar # file manager
+    xfconf # thunar: saves its preferences
+    tumbler # thunar: image/video thumbnails
     ncdu # terminal disk space analyzer
+    libimobiledevice # some iphone thing
+    ifuse # some iphone thing
 
-    # Wayland Tools
+    # Desktop (Hyprland/Wayland)
+    hyprpolkitagent
+    hyprsunset
     grim
     slurp
     wl-clipboard
-    # conky # replaced by the sampler tile (sampler/config.yml)
-    hypridle
+    cliphist # clipboard manager
+    pywalfox-native # `pywalfox update`: Firefox follows `theme <name>`
+    sound-theme-freedesktop # timer chime (mako/config on-notify)
 
-    # Audio
-    playerctl
+    # Audio, Bluetooth, Wifi
     wiremix
     pamixer
+    playerctl
+    bluetuith
+    wifitui
 
-    # Browsers
+    # Encryption & VPN
+    nym
+    gocryptfs
+    pinentry-all
+
+    # Browsers & Communication
     chromium
     tor-browser
-
-    # Communication
     signal-desktop
 
     # Documents & Writing
@@ -82,28 +89,17 @@
     pandoc
     typst
     typstyle
+    texliveFull
+    # inkscape # needed for latex svg package
+
+    # Media
+    yt-dlp
+    termusic
+    obs-studio
+    gimp
 
     # Time Tracking
     watson
     porsmo
-
-    # Other
-    linuxPackages.cpupower
-    github-copilot-cli
-    claude-code
-    unzip
-    nym
-    texliveFull
-    # inkscape # needed for latex svg package
-    cliphist # clipboard manager
-    hyprpolkitagent
-    hyprsunset
-    sound-theme-freedesktop # timer chime (mako/config on-notify)
-    pywalfox-native # `pywalfox update`: Firefox follows `theme <name>`
-    thunar # file manager
-    xfconf # thunar: saves its preferences
-    tumbler # thunar: image/video thumbnails
-    libimobiledevice # some iphone thing
-    ifuse # some iphone thing
   ];
 }
