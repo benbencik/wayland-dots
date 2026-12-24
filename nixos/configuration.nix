@@ -2,66 +2,43 @@
 # your system.  Help is available in the configuration.nix(5) man page
 # and in the NixOS manual (accessible by running ‘nixos-help’).
 
-{ config, pkgs, options, ... }:
+{
+  config,
+  pkgs,
+  options,
+  ...
+}:
 
 {
-  imports =
-    [ # Hardware scan: generated per machine by the installer, so it stays out of the repo.
-      /etc/nixos/hardware-configuration.nix
-      ./nym.nix
-      # ./theme.nix
-    ];
+  imports = [
+    # Hardware scan: generated per machine by the installer, so it stays out of the repo.
+    /etc/nixos/hardware-configuration.nix
+    ./nym.nix
+    # ./theme.nix
+  ];
+
+  # --- Nix ---
 
   # Tell nixos-rebuild where this file lives, wherever the repo is cloned. Must stay in front of the
   # defaults: they contain nixos-config=/etc/nixos/configuration.nix, and the first match wins.
   nix.nixPath = [ "nixos-config=${toString ./configuration.nix}" ] ++ options.nix.nixPath.default;
 
-  # Uses up to 8GB of your 32GB RAM for compressed swap
-  zramSwap.enable = true;
-  zramSwap.memoryPercent = 25; 
-
-  nix.settings.trusted-users = [ "root" "benb" ];
-
-  services.pcscd.enable = true;
-
-  # services.flatpak.enable = true;
-
-  # Enable the Docker daemon
-  virtualisation.docker.enable = true;
-  virtualisation.docker.enableOnBoot = false;
- 
   nix.settings = {
-    experimental-features = [ "nix-command" "flakes" ];
-    auto-optimise-store = true;  # save disk space
+    trusted-users = [
+      "root"
+      "benb"
+    ];
+    experimental-features = [
+      "nix-command"
+      "flakes"
+    ];
+    auto-optimise-store = true; # save disk space
   };
-
-  services.power-profiles-daemon.enable = false;  
-
-  services.usbmuxd.enable = true;
-  # Required for desktop file managers (GNOME Files, Thunar, etc.) to mount iOS devices
-  services.gvfs.enable = true;
-
-  boot.kernelModules = [ "typec" "typec_ucsi" "ucsi_acpi" ];
-
-  #services.fprintd.enable = true;
-  #security.pam.services.hyprlock = {
-  #  fprintAuth = true;
-  #};
-
-  programs.direnv.enable = true;
 
   nix.extraOptions = ''
-        extra-substituters = https://devenv.cachix.org
-        extra-trusted-public-keys = devenv.cachix.org-1:w1cLUi8dv3hnoSPGAuibQv+f9TZLr6cv/Hm9XgU50cw=
-  ''; 
- 
-  services.logind = {
-    settings = {
-      Login = {
-        HandleLidSwitch = "suspend";
-      };
-    };
-  };
+    extra-substituters = https://devenv.cachix.org
+    extra-trusted-public-keys = devenv.cachix.org-1:w1cLUi8dv3hnoSPGAuibQv+f9TZLr6cv/Hm9XgU50cw=
+  '';
 
   nix.gc = {
     automatic = true;
@@ -76,19 +53,51 @@
     dates = "monthly";
     randomizedDelaySec = "45min";
   };
- 
+
+  # --- Power and memory ---
+
+  # Uses up to 8GB of your 32GB RAM for compressed swap
+  zramSwap.enable = true;
+  zramSwap.memoryPercent = 25;
+
+  services.power-profiles-daemon.enable = false;
+
   services.tlp = {
-      enable = true;
-      settings = {
-        CPU_SCALING_GOVERNOR_ON_AC = "performance";
-	CPU_MAX_PERF_ON_AC = 100; # Use 100% of CPU on AC
+    enable = true;
+    settings = {
+      CPU_SCALING_GOVERNOR_ON_AC = "performance";
+      CPU_MAX_PERF_ON_AC = 100; # Use 100% of CPU on AC
 
-        START_CHARGE_THRESH_BAT0 = 40; # 60 and below it starts to charge
-        STOP_CHARGE_THRESH_BAT0 = 80; # 80 and above it stops charging
+      START_CHARGE_THRESH_BAT0 = 40; # 60 and below it starts to charge
+      STOP_CHARGE_THRESH_BAT0 = 80; # 80 and above it stops charging
 
-	CPU_SCALING_GOVERNOR_ON_BAT = "powersave";
+      CPU_SCALING_GOVERNOR_ON_BAT = "powersave";
+    };
+  };
+
+  services.logind = {
+    settings = {
+      Login = {
+        HandleLidSwitch = "suspend";
       };
-   };
+    };
+  };
+
+  # --- Devices ---
+
+  services.pcscd.enable = true;
+
+  services.usbmuxd.enable = true;
+  # Required for desktop file managers (GNOME Files, Thunar, etc.) to mount iOS devices
+  services.gvfs.enable = true;
+
+  # --- Programs ---
+
+  # Enable the Docker daemon
+  virtualisation.docker.enable = true;
+  virtualisation.docker.enableOnBoot = false;
+
+  programs.direnv.enable = true;
 
   programs.nix-ld.enable = true;
   programs.nix-ld.libraries = with pkgs; [
@@ -100,9 +109,12 @@
   boot.loader.systemd-boot.enable = true;
   boot.loader.efi.canTouchEfiVariables = true;
   boot.loader.systemd-boot.configurationLimit = 2; # change this to 1 if boot partition is full
+  boot.kernelModules = [
+    "typec"
+    "typec_ucsi"
+    "ucsi_acpi"
+  ];
   boot.kernelParams = [ "btusb.enable_autosuspend=0" ];
-  # boot.kernelPackages = pkgs.linuxPackages_6_12;
-
 
   networking.hostName = "nixos"; # Define your hostname.
   # networking.wireless.enable = true;  # Enables wireless support via wpa_supplicant.
@@ -141,14 +153,13 @@
   # Login: greetd + tuigreet (lists Hyprland, Hyprland-uwsm and GNOME). Locking stays hyprlock.
   services.greetd = {
     enable = true;
-    settings.default_session.command =
-        "${pkgs.tuigreet}/bin/tuigreet --time --remember --remember-session --asterisks --sessions ${config.services.displayManager.sessionData.desktops}/share/wayland-sessions";
+    settings.default_session.command = "${pkgs.tuigreet}/bin/tuigreet --time --remember --remember-session --asterisks --sessions ${config.services.displayManager.sessionData.desktops}/share/wayland-sessions";
   };
 
   # Clean tuigreet screen
   systemd.services.greetd.serviceConfig = {
-    StandardError = "journal";   # greetd errors go to the journal, not over the login screen
-    TTYReset = true;             # reset + clear the console right before tuigreet draws
+    StandardError = "journal"; # greetd errors go to the journal, not over the login screen
+    TTYReset = true; # reset + clear the console right before tuigreet draws
     TTYVHangup = true;
     TTYVTDisallocate = true;
   };
@@ -168,7 +179,7 @@
 
     settings = {
       CircuitBuildTimeout = "180";
-      LearnCircuitBuildTimeout = "0"; 
+      LearnCircuitBuildTimeout = "0";
     };
   };
 
@@ -212,10 +223,6 @@
     };
   };
 
-  # some bluetooth fix
-  # boot.kernelParams = [ "usbcore.autosuspend=-1" ];
-  # boot.kernelPackages = pkgs.linuxPackages_6_12;
-
   # Enable touchpad support (enabled default in most desktopManager).
   # services.xserver.libinput.enable = true;
 
@@ -223,11 +230,17 @@
   users.users.benb = {
     isNormalUser = true;
     description = "ben bencik";
-    extraGroups = [ "networkmanager" "wheel" "docker"];
+    extraGroups = [
+      "networkmanager"
+      "wheel"
+      "docker"
+    ];
     packages = with pkgs; [
-    #  thunderbird
+      #  thunderbird
     ];
   };
+  programs.zsh.enable = true;
+  users.users.benb.shell = pkgs.zsh;
 
   # Install firefox.
   programs.firefox.enable = true;
@@ -237,59 +250,55 @@
 
   programs.hyprland.enable = true;
   programs.hyprlock.enable = true;
- 
 
   # List packages installed in system profile. To search, run:
   # $ nix search wget
   environment.systemPackages = with pkgs; [
-  #  vim # Do not forget to add an editor to edit configuration.nix! The Nano editor is also installed by default.
-	git
-	waybar
-	vscode
-	brightnessctl  # brightness management
-	pavucontrol
-	kitty
-	bemenu # dmenu equivalent
-	# signal-desktop
-	hyprpaper # hyprland wallpaper
-	zsh
-	home-manager
-	pcmanfm # ui file manager
-	pulsemixer # pulse audio tui mixer
-	dbus
-	libnotify
-	mako # wayland notifications
-	tlp # advanced power management
-	easyeffects # equalizer
-	lldb
-	glibc
-	gruvbox-dark-icons-gtk
-	docker
-	vim
-	tor
+    #  vim # Do not forget to add an editor to edit configuration.nix! The Nano editor is also installed by default.
+    git
+    waybar
+    vscode
+    brightnessctl # brightness management
+    pavucontrol
+    kitty
+    bemenu # dmenu equivalent
+    # signal-desktop
+    hyprpaper # hyprland wallpaper
+    zsh
+    home-manager
+    pcmanfm # ui file manager
+    pulsemixer # pulse audio tui mixer
+    dbus
+    libnotify
+    mako # wayland notifications
+    tlp # advanced power management
+    easyeffects # equalizer
+    lldb
+    glibc
+    gruvbox-dark-icons-gtk
+    docker
+    vim
+    tor
   ];
 
   fonts.packages = with pkgs; [
-  	nerd-fonts.roboto-mono
-	nerd-fonts.noto
-	nerd-fonts.hack
-	nerd-fonts.fira-code
-	nerd-fonts.iosevka-term
-	iosevka
-	nerd-fonts.caskaydia-mono
-	font-awesome
-	material-design-icons
+    nerd-fonts.roboto-mono
+    nerd-fonts.noto
+    nerd-fonts.hack
+    nerd-fonts.fira-code
+    nerd-fonts.iosevka-term
+    iosevka
+    nerd-fonts.caskaydia-mono
+    font-awesome
+    material-design-icons
   ];
 
-  programs.zsh.enable = true;
-  users.users.benb.shell = pkgs.zsh;
-  
   # Some programs need SUID wrappers, can be configured further or are
   # started in user sessions.
   # programs.mtr.enable = true;
   programs.gnupg.agent = {
-     enable = true;
-     enableSSHSupport = true;
+    enable = true;
+    enableSSHSupport = true;
   };
 
   # Enable the OpenSSH daemon.
@@ -299,7 +308,6 @@
   networking.firewall.enable = true;
   networking.firewall.allowedTCPPorts = [ ];
   networking.firewall.allowedUDPPorts = [ ];
-
 
   # This value determines the NixOS release from which the default
   # settings for stateful data, like file locations and database versions

@@ -29,4 +29,16 @@
 
   # Let Home Manager install and manage itself
   programs.home-manager.enable = true;
+
+  # The system nix-gc timer runs as root and never looks in ~/.local/state/nix/profiles, so old
+  # home-manager / `nix profile` generations pile up. This expires them weekly and runs a user GC.
+  services.home-manager.autoExpire = {
+    enable = true;
+    frequency = "weekly";
+    timestamp = "-14 days";
+    store = {
+      cleanup = true;
+      options = "--delete-older-than 14d";
+    };
+  };
 }

@@ -37,6 +37,8 @@
     sampler # terminal dashboard from shell commands (sampler/config.yml, grid tile); patched, see overlays.nix
     gh # github cli tool
     bluetuith
+    nix-du
+    nixfmt
 
     gocryptfs
     pinentry-all
@@ -59,7 +61,6 @@
     grim
     slurp
     wl-clipboard
-    wallust
     # conky # replaced by the sampler tile (sampler/config.yml)
     hypridle
 
@@ -69,7 +70,6 @@
     pamixer
 
     # Browsers
-    brave
     chromium
     tor-browser
 

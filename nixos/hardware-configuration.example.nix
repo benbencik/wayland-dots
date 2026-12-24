@@ -5,7 +5,12 @@
 # The NixOS installer normally writes that file for you. If it is missing, either
 #   - generate it:  sudo nixos-generate-config
 #   - or copy this file there and fill in every <...>
-{ config, lib, modulesPath, ... }:
+{
+  config,
+  lib,
+  modulesPath,
+  ...
+}:
 
 {
   imports = [ (modulesPath + "/installer/scan/not-detected.nix") ];
@@ -25,7 +30,10 @@
   fileSystems."/boot" = {
     device = "/dev/disk/by-uuid/<boot-uuid>";
     fsType = "vfat";
-    options = [ "fmask=0077" "dmask=0077" ];
+    options = [
+      "fmask=0077"
+      "dmask=0077"
+    ];
   };
 
   swapDevices = [ ];

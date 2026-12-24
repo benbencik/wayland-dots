@@ -1,4 +1,9 @@
-{ config, pkgs, lib, ... }:
+{
+  config,
+  pkgs,
+  lib,
+  ...
+}:
 
 let
   version = "2026.11.3";
@@ -29,7 +34,12 @@ let
     };
 
     nativeBuildInputs = [ pkgs.autoPatchelfHook ];
-    buildInputs = [ pkgs.libmnl pkgs.libnftnl pkgs.dbus pkgs.stdenv.cc.cc.lib ];
+    buildInputs = [
+      pkgs.libmnl
+      pkgs.libnftnl
+      pkgs.dbus
+      pkgs.stdenv.cc.cc.lib
+    ];
 
     sourceRoot = ".";
 
@@ -46,7 +56,7 @@ let
 in
 {
   environment.systemPackages = [ nym-vpnd ];
-  
+
   # Polkit configuration for passwordless CLI connections
   security.polkit.enable = true;
   security.polkit.extraConfig = ''
@@ -60,33 +70,42 @@ in
   # Switch NixOS to nftables so it doesn't fight NymVPN's kill-switch
   networking.nftables.enable = true;
   networking.firewall = {
-    trustedInterfaces = [ "tun0" "tun1" "nym0" ];
-    allowedUDPPortRanges = [ { from = 51820; to = 51830; } ];
+    trustedInterfaces = [
+      "tun0"
+      "tun1"
+      "nym0"
+    ];
+    allowedUDPPortRanges = [
+      {
+        from = 51820;
+        to = 51830;
+      }
+    ];
     # Prevent WireGuard packets from being dropped by strict routing checks
-    checkReversePath = false; 
+    checkReversePath = false;
   };
 
   systemd.services.nym-vpnd = {
     description = "NymVPN daemon";
     after = [ "network.target" ];
     wantedBy = [ "multi-user.target" ];
-    
+
     # Only provide the exact network utilities the daemon actually uses
-    path = with pkgs; [ 
-      iproute2   
-      nftables   
+    path = with pkgs; [
+      iproute2
+      nftables
       openresolv
     ];
 
     serviceConfig = {
-      ExecStart = "${nym-vpnd}/bin/nym-vpnd"; 
+      ExecStart = "${nym-vpnd}/bin/nym-vpnd";
       Restart = "on-failure";
 
       # Hardening — daemon still runs as root (needs it for routes/tun/nftables)
       # but these limit what root access can touch.
       NoNewPrivileges = true;
-      ProtectSystem = "strict";      # read-only /usr, /boot, /etc
-      ProtectHome = true;            # no access to /home
+      ProtectSystem = "strict"; # read-only /usr, /boot, /etc
+      ProtectHome = true; # no access to /home
       PrivateTmp = true;
       ProtectKernelTunables = true;
       ProtectKernelModules = true;
@@ -95,8 +114,8 @@ in
       LockPersonality = true;
 
       # It needs to write config/state and manage network — allow just that
-      ReadWritePaths = [ "/etc/resolv.conf" ];  # only if it edits DNS directly
-      StateDirectory = "nym-vpnd";              # gives /var/lib/nym-vpnd, adjust if daemon expects a specific path
+      ReadWritePaths = [ "/etc/resolv.conf" ]; # only if it edits DNS directly
+      StateDirectory = "nym-vpnd"; # gives /var/lib/nym-vpnd, adjust if daemon expects a specific path
     };
   };
 }
